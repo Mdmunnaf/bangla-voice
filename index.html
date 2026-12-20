@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>বাংলা লেখা থেকে ভয়েস</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2F4; --card:#FFFFFF; --ink:#13232B; --muted:#5A6B74;
+  --line:#CBD5DA; --accent:#0F5C7A; --accent-ink:#FFFFFF; --warn-bg:#FFF4D6; --warn-ink:#5C4300;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0F181D; --card:#18252C; --ink:#E8EFF2; --muted:#9AAEB8;
+    --line:#2D404A; --accent:#4FB3D9; --accent-ink:#06222D; --warn-bg:#3A2F10; --warn-ink:#F3DFA2;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Hind Siliguri","Noto Sans Bengali","Kalpurush",sans-serif;
+  line-height:1.6; min-height:100vh;
+  padding:20px 16px 40px;
+}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.9rem;font-weight:700;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+textarea{
+  width:100%; min-height:220px; resize:vertical;
+  font:inherit; font-size:1.2rem; line-height:1.7;
+  color:var(--ink); background:transparent;
+  border:0; outline:0; padding:4px;
+}
+.count{display:flex;justify-content:space-between;align-items:center;
+  border-top:1px solid var(--line);padding-top:10px;margin-top:8px;color:var(--muted);font-size:.9rem}
+.link{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:4px 0}
+.controls{display:grid;grid-template-columns:1fr;gap:14px;margin:16px 0}
+@media(min-width:560px){.controls{grid-template-columns:1fr 1fr}.controls .wide{grid-column:1/-1}}
+label{display:block;font-weight:600;margin-bottom:4px}
+label span{font-weight:400;color:var(--muted)}
+select,input[type=range]{width:100%}
+select{
+  font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);
+}
+input[type=range]{accent-color:var(--accent)}
+.buttons{display:flex;gap:10px;flex-wrap:wrap}
+button.btn{
+  font:inherit;font-weight:600;font-size:1.05rem;
+  padding:12px 22px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);cursor:pointer;
+}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);flex:1 1 160px}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.status{margin-top:14px;min-height:1.6em;color:var(--muted)}
+.notice{background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:12px 14px;margin-top:14px;display:none}
+.dl{margin-top:28px}
+.dl h2{font-size:1.25rem;margin:0 0 4px}
+.dl .hint{color:var(--muted);margin:0 0 14px;font-size:.95rem}
+.dl label{margin-top:12px}
+.dl input[type=password]{
+  width:100%;font:inherit;padding:10px;border-radius:10px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+}
+.dl label.check{display:flex;gap:8px;align-items:center;font-weight:400;color:var(--muted)}
+.dl .buttons{margin-top:16px}
+.dl audio{width:100%;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>বাংলা লেখা থেকে ভয়েস</h1>
+  <p class="sub">নিচে বাংলায় লিখুন বা পেস্ট করুন, তারপর “শুনুন” চাপুন।</p>
+
+  <div class="card">
+    <textarea id="text" placeholder="এখানে বাংলা লেখা দিন…" aria-label="বাংলা লেখা"></textarea>
+    <div class="count">
+      <span id="count">০ অক্ষর</span>
+      <button class="link" id="clear" type="button">লেখা মুছুন</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="wide">
+      <label for="voice">ভয়েস</label>
+      <select id="voice"><option value="">স্বয়ংক্রিয় (বাংলা)</option></select>
+    </div>
+    <div>
+      <label for="rate">গতি <span id="rateVal">1.0x</span></label>
+      <input type="range" id="rate" min="0.5" max="1.5" step="0.1" value="1">
+    </div>
+    <div>
+      <label for="pitch">সুর <span id="pitchVal">1.0</span></label>
+      <input type="range" id="pitch" min="0.5" max="1.5" step="0.1" value="1">
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button class="btn primary" id="play" type="button">শুনুন</button>
+    <button class="btn" id="pause" type="button" disabled>বিরতি</button>
+    <button class="btn" id="stop" type="button" disabled>থামান</button>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="notice" id="notice"></div>
+
+  <section class="card dl" aria-labelledby="dlTitle">
+    <h2 id="dlTitle">অডিও ডাউনলোড (MP3)</h2>
+    <p class="hint">ডাউনলোডের জন্য Google Cloud Text-to-Speech API key লাগবে। key শুধু আপনার নিজের ব্রাউজারে থাকে।</p>
+
+    <label for="apiKey">API key</label>
+    <input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="AIza…">
+    <label class="check"><input type="checkbox" id="saveKey"> এই ডিভাইসে key মনে রাখুন</label>
+
+    <label for="gvoice">ডাউনলোডের ভয়েস</label>
+    <select id="gvoice">
+      <optgroup label="নারী কণ্ঠ — WaveNet">
+        <option value="bn-IN-Wavenet-A">WaveNet A</option>
+        <option value="bn-IN-Wavenet-C">WaveNet C</option>
+      </optgroup>
+      <optgroup label="নারী কণ্ঠ — Chirp 3 HD">
+        <option value="bn-IN-Chirp3-HD-Achernar">Achernar</option>
+        <option value="bn-IN-Chirp3-HD-Aoede">Aoede</option>
+        <option value="bn-IN-Chirp3-HD-Autonoe">Autonoe</option>
+        <option value="bn-IN-Chirp3-HD-Callirrhoe">Callirrhoe</option>
+        <option value="bn-IN-Chirp3-HD-Despina">Despina</option>
+        <option value="bn-IN-Chirp3-HD-Erinome">Erinome</option>
+        <option value="bn-IN-Chirp3-HD-Gacrux">Gacrux</option>
+        <option value="bn-IN-Chirp3-HD-Kore">Kore</option>
+        <option value="bn-IN-Chirp3-HD-Laomedeia">Laomedeia</option>
+        <option value="bn-IN-Chirp3-HD-Leda">Leda</option>
+        <option value="bn-IN-Chirp3-HD-Pulcherrima">Pulcherrima</option>
+        <option value="bn-IN-Chirp3-HD-Sulafat">Sulafat</option>
+        <option value="bn-IN-Chirp3-HD-Vindemiatrix">Vindemiatrix</option>
+        <option value="bn-IN-Chirp3-HD-Zephyr">Zephyr</option>
+      </optgroup>
+      <optgroup label="নারী কণ্ঠ — Standard">
+        <option value="bn-IN-Standard-A">Standard A</option>
+        <option value="bn-IN-Standard-C">Standard C</option>
+      </optgroup>
+      <optgroup label="পুরুষ কণ্ঠ — WaveNet">
+        <option value="bn-IN-Wavenet-B">WaveNet B</option>
+        <option value="bn-IN-Wavenet-D">WaveNet D</option>
+      </optgroup>
+      <optgroup label="পুরুষ কণ্ঠ — Chirp 3 HD">
+        <option value="bn-IN-Chirp3-HD-Achird">Achird</option>
+        <option value="bn-IN-Chirp3-HD-Algenib">Algenib</option>
+        <option value="bn-IN-Chirp3-HD-Algieba">Algieba</option>
+        <option value="bn-IN-Chirp3-HD-Alnilam">Alnilam</option>
+        <option value="bn-IN-Chirp3-HD-Charon">Charon</option>
+        <option value="bn-IN-Chirp3-HD-Enceladus">Enceladus</option>
+        <option value="bn-IN-Chirp3-HD-Fenrir">Fenrir</option>
+        <option value="bn-IN-Chirp3-HD-Iapetus">Iapetus</option>
+        <option value="bn-IN-Chirp3-HD-Orus">Orus</option>
+        <option value="bn-IN-Chirp3-HD-Puck">Puck</option>
+        <option value="bn-IN-Chirp3-HD-Rasalgethi">Rasalgethi</option>
+        <option value="bn-IN-Chirp3-HD-Sadachbia">Sadachbia</option>
+        <option value="bn-IN-Chirp3-HD-Sadaltager">Sadaltager</option>
+        <option value="bn-IN-Chirp3-HD-Schedar">Schedar</option>
+        <option value="bn-IN-Chirp3-HD-Umbriel">Umbriel</option>
+        <option value="bn-IN-Chirp3-HD-Zubenelgenubi">Zubenelgenubi</option>
+      </optgroup>
+      <optgroup label="পুরুষ কণ্ঠ — Standard">
+        <option value="bn-IN-Standard-B">Standard B</option>
+        <option value="bn-IN-Standard-D">Standard D</option>
+      </optgroup>
+    </select>
+
+    <div class="buttons">
+      <button class="btn" id="sampleBtn" type="button">ভয়েসের নমুনা শুনুন</button>
+      <button class="btn primary" id="dlBtn" type="button">MP3 তৈরি করে ডাউনলোড করুন</button>
+    </div>
+    <div class="status" id="dlStatus" role="status" aria-live="polite"></div>
+    <audio id="dlAudio" controls hidden></audio>
+  </section>
+</main>
+
+<script>
+(function(){
+  var synth = window.speechSynthesis;
+  var $ = function(id){ return document.getElementById(id); };
+  var text=$('text'), voiceSel=$('voice'), rate=$('rate'), pitch=$('pitch');
+  var playBtn=$('play'), pauseBtn=$('pause'), stopBtn=$('stop');
+  var statusEl=$('status'), notice=$('notice');
+
+  var voices=[], token=0, paused=false;
+
+  function bn(n){ return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d];}); }
+  function setStatus(s){ statusEl.textContent=s; }
+
+  if(!synth || !window.SpeechSynthesisUtterance){
+    notice.style.display='block';
+    notice.textContent='আপনার ব্রাউজারে ভয়েস সাপোর্ট নেই। Chrome, Edge বা Safari ব্যবহার করুন।';
+    playBtn.disabled=true;
+    return;
+  }
+
+  function loadVoices(){
+    voices = synth.getVoices();
+    var bnVoices = voices.filter(function(v){ return /^bn/i.test(v.lang) || /bangla|bengali/i.test(v.name); });
+    var keep = voiceSel.value;
+    voiceSel.innerHTML='<option value="">স্বয়ংক্রিয় (বাংলা)</option>';
+    bnVoices.forEach(function(v){
+      var o=document.createElement('option');
+      o.value=v.voiceURI; o.textContent=v.name+' ('+v.lang+')';
+      voiceSel.appendChild(o);
+    });
+    voiceSel.value = keep;
+    if(!bnVoices.length){
+      notice.style.display='block';
+      notice.textContent='এই ডিভাইসে বাংলা ভয়েস পাওয়া যায়নি। ফোনে Settings → Text-to-speech এ গিয়ে Google TTS-এ বাংলা ভাষা ইনস্টল করুন, তারপর পেজ রিফ্রেশ করুন।';
+    } else {
+      notice.style.display='none';
+    }
+  }
+  loadVoices();
+  if(synth.onvoiceschanged !== undefined) synth.onvoiceschanged = loadVoices;
+
+  function updateCount(){ setStatus(''); $('count').textContent = bn(text.value.length)+' অক্ষর'; }
+  text.addEventListener('input', updateCount);
+  $('clear').addEventListener('click', function(){ text.value=''; updateCount(); text.focus(); });
+  rate.addEventListener('input', function(){ $('rateVal').textContent=Number(rate.value).toFixed(1)+'x'; });
+  pitch.addEventListener('input', function(){ $('pitchVal').textContent=Number(pitch.value).toFixed(1); });
+
+  // লম্বা লেখা ভেঙে ছোট টুকরো করা (ব্রাউজার লম্বা লেখা মাঝপথে থামিয়ে দেয়)
+  function chunk(str){
+    var parts = str.replace(/\r/g,'').split(/(?<=[।.!?\n])/);
+    var out=[], cur='';
+    parts.forEach(function(p){
+      if((cur+p).length > 180 && cur){ out.push(cur); cur=p; }
+      else cur += p;
+    });
+    if(cur.trim()) out.push(cur);
+    var final=[];
+    out.forEach(function(c){
+      while(c.length>220){
+        var i=c.lastIndexOf(' ',200); if(i<50) i=200;
+        final.push(c.slice(0,i)); c=c.slice(i);
+      }
+      if(c.trim()) final.push(c);
+    });
+    return final.filter(function(c){ return c.trim().length; });
+  }
+
+  function ui(playing){
+    pauseBtn.disabled = !playing; stopBtn.disabled = !playing;
+    playBtn.disabled = playing;
+    pauseBtn.textContent='বিরতি'; paused=false;
+  }
+
+  function speak(){
+    var str = text.value.trim();
+    if(!str){ setStatus('আগে কিছু লিখুন।'); text.focus(); return; }
+    synth.cancel();
+    var my = ++token;
+    var parts = chunk(str), i = 0;
+    var chosen = voices.filter(function(v){ return v.voiceURI===voiceSel.value; })[0];
+
+    ui(true); setStatus('পড়া হচ্ছে…');
+
+    function next(){
+      if(my!==token) return;
+      if(i>=parts.length){ ui(false); setStatus('শেষ হয়েছে।'); return; }
+      var u = new SpeechSynthesisUtterance(parts[i]);
+      u.lang = chosen ? chosen.lang : 'bn-BD';
+      if(chosen) u.voice = chosen;
+      u.rate = Number(rate.value);
+      u.pitch = Number(pitch.value);
+      u.onend = function(){ i++; next(); };
+      u.onerror = function(e){
+        if(my!==token || e.error==='canceled' || e.error==='interrupted') return;
+        ui(false); setStatus('ভয়েস চালু করা যায়নি। অন্য ভয়েস বেছে দেখুন।');
+      };
+      synth.speak(u);
+    }
+    next();
+  }
+
+  playBtn.addEventListener('click', speak);
+  pauseBtn.addEventListener('click', function(){
+    if(!paused){ synth.pause(); paused=true; pauseBtn.textContent='আবার চালু'; setStatus('বিরতিতে আছে।'); }
+    else { synth.resume(); paused=false; pauseBtn.textContent='বিরতি'; setStatus('পড়া হচ্ছে…'); }
+  });
+  stopBtn.addEventListener('click', function(){
+    token++; synth.cancel(); ui(false); setStatus('থামানো হয়েছে।');
+  });
+  window.addEventListener('beforeunload', function(){ synth.cancel(); });
+})();
+</script>
+
+<script>
+// MP3 ডাউনলোড: Google Cloud Text-to-Speech
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var STORE = 'bn_tts_gkey';
+  var keyEl=$('apiKey'), saveEl=$('saveKey'), voiceEl=$('gvoice');
+  var btn=$('dlBtn'), st=$('dlStatus'), audio=$('dlAudio');
+  var lastUrl=null;
+
+  function bn(n){ return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d];}); }
+
+  try{
+    var saved = localStorage.getItem(STORE);
+    if(saved){ keyEl.value=saved; saveEl.checked=true; }
+  }catch(e){}
+
+  // প্রতি অনুরোধে সর্বোচ্চ ৫০০০ বাইট; বাংলা অক্ষর ৩ বাইট, তাই ১২০০ অক্ষরের টুকরো
+  function split(str){
+    var parts = str.replace(/\r/g,'').split(/(?<=[।.!?\n])/);
+    var out=[], cur='';
+    parts.forEach(function(p){
+      while(p.length>1200){
+        var i=p.lastIndexOf(' ',1100); if(i<200) i=1100;
+        if(cur){ out.push(cur); cur=''; }
+        out.push(p.slice(0,i)); p=p.slice(i);
+      }
+      if((cur+p).length>1200 && cur){ out.push(cur); cur=p; }
+      else cur+=p;
+    });
+    if(cur.trim()) out.push(cur);
+    return out.filter(function(c){ return c.trim().length; });
+  }
+
+  function b64ToBytes(b64){
+    var bin=atob(b64), arr=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+    return arr;
+  }
+
+  function explain(code, msg){
+    if(code===400) return 'key বা অনুরোধে সমস্যা আছে। key ঠিকমতো কপি করেছেন কিনা দেখুন। ('+msg+')';
+    if(code===403) return 'অনুমতি নেই। Google Cloud-এ Text-to-Speech API চালু ও Billing সক্রিয় আছে কিনা এবং key-এর সীমাবদ্ধতা ঠিক আছে কিনা দেখুন। ('+msg+')';
+    if(code===429) return 'অনেক বেশি অনুরোধ হয়েছে। একটু পরে আবার চেষ্টা করুন।';
+    return 'ত্রুটি ('+code+'): '+msg;
+  }
+
+  // নির্বাচিত ভয়েসের ছোট নমুনা (লেখার প্রথম অংশ), ডাউনলোড ছাড়া
+  var sampleBtn = $('sampleBtn'), sampleAudio = null;
+  sampleBtn.addEventListener('click', async function(){
+    var key = keyEl.value.trim();
+    if(!key){ st.textContent='API key দিন।'; keyEl.focus(); return; }
+    var src = $('text').value.trim();
+    var sample = src ? src.split(/(?<=[।.!?\n])/)[0].slice(0,150) : 'এটি এই ভয়েসের একটি নমুনা।';
+    var name = voiceEl.value;
+    sampleBtn.disabled = true; st.textContent='নমুনা তৈরি হচ্ছে…';
+    try{
+      var cfg = { audioEncoding:'MP3', speakingRate:Number($('rate').value) };
+      if(name.indexOf('Chirp3')===-1) cfg.pitch = (Number($('pitch').value)-1)*10;
+      var res = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(key), {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ input:{text:sample}, voice:{languageCode:'bn-IN', name:name}, audioConfig:cfg })
+      });
+      var data = await res.json();
+      if(!res.ok) throw new Error(explain(res.status, (data.error && data.error.message) || res.statusText));
+      if(sampleAudio){ sampleAudio.pause(); URL.revokeObjectURL(sampleAudio.src); }
+      sampleAudio = new Audio(URL.createObjectURL(new Blob([b64ToBytes(data.audioContent)], {type:'audio/mpeg'})));
+      await sampleAudio.play();
+      st.textContent='নমুনা চলছে। পছন্দ হলে ডাউনলোড করুন।';
+    }catch(err){
+      st.textContent = (err && err.message && err.message.indexOf('Failed to fetch')===-1)
+        ? err.message : 'ইন্টারনেট সংযোগ বা key-এর সীমাবদ্ধতায় সমস্যা হয়েছে।';
+    }finally{ sampleBtn.disabled = false; }
+  });
+
+  btn.addEventListener('click', async function(){
+    var str = $('text').value.trim();
+    var key = keyEl.value.trim();
+    if(!str){ st.textContent='আগে উপরের বক্সে বাংলা লেখা দিন।'; $('text').focus(); return; }
+    if(!key){ st.textContent='API key দিন।'; keyEl.focus(); return; }
+
+    try{
+      if(saveEl.checked) localStorage.setItem(STORE, key);
+      else localStorage.removeItem(STORE);
+    }catch(e){}
+
+    var name = voiceEl.value;
+    var isChirp = name.indexOf('Chirp3')>-1;
+    var parts = split(str), chunks=[];
+    btn.disabled=true; audio.hidden=true;
+
+    try{
+      for(var i=0;i<parts.length;i++){
+        st.textContent='অডিও তৈরি হচ্ছে… ('+bn(i+1)+'/'+bn(parts.length)+')';
+        var cfg = { audioEncoding:'MP3', speakingRate:Number($('rate').value) };
+        if(!isChirp) cfg.pitch = (Number($('pitch').value)-1)*10;
+        var res = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(key), {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            input:{ text: parts[i] },
+            voice:{ languageCode:'bn-IN', name:name },
+            audioConfig: cfg
+          })
+        });
+        var data = await res.json();
+        if(!res.ok){
+          var m = (data && data.error && data.error.message) ? data.error.message : res.statusText;
+          throw new Error(explain(res.status, m));
+        }
+        chunks.push(b64ToBytes(data.audioContent));
+      }
+
+      var blob = new Blob(chunks, {type:'audio/mpeg'});
+      if(lastUrl) URL.revokeObjectURL(lastUrl);
+      lastUrl = URL.createObjectURL(blob);
+      audio.src = lastUrl; audio.hidden=false;
+
+      var a=document.createElement('a');
+      a.href=lastUrl; a.download='bangla-voice.mp3';
+      document.body.appendChild(a); a.click(); a.remove();
+
+      st.textContent='তৈরি হয়েছে। ডাউনলোড না শুরু হলে নিচের প্লেয়ারের মেনু (⋮) থেকে ডাউনলোড করুন।';
+    }catch(err){
+      st.textContent = (err && err.message && err.message.indexOf('Failed to fetch')===-1)
+        ? err.message
+        : 'ইন্টারনেট সংযোগ বা key-এর সীমাবদ্ধতায় সমস্যা হয়েছে। সংযোগ ও key-এর HTTP referrer সেটিং দেখুন।';
+    }finally{
+      btn.disabled=false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
